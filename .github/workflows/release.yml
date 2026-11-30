@@ -1,0 +1,43 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check manifest version
+        run: |
+          node -e "const m=require('./manifest.json'); if ('v'+m.version !== process.env.GITHUB_REF_NAME) { console.error('tag/manifest version mismatch'); process.exit(1) }"
+
+      # viewer.min.js 随插件 release 冻结发布（下载即代码）：main.js 内的 sha256 常量
+      # 必须与本次存档一致，不一致直接失败。
+      - name: Snapshot viewer.min.js and verify sha256
+        run: |
+          curl -sL -o viewer.min.js "https://viewer.diagrams.net/js/viewer.min.js"
+          MAIN_SHA=$(node -e "
+            const src = require('fs').readFileSync('./main.js','utf8');
+            console.log(src.match(/const VIEWER_SHA256 = \"([^\"]+)\"/)[1]);
+          ")
+          NOW_SHA=$(sha256sum viewer.min.js | cut -d' ' -f1)
+          if [ "$NOW_SHA" != "$MAIN_SHA" ]; then
+            echo "sha256 mismatch: 官方 viewer.min.js 已更新（$NOW_SHA），main.js 内 pin 为 $MAIN_SHA"
+            echo "请确认新版本渲染行为后更新 VIEWER_SHA256，再重新打 tag。"
+            exit 1
+          fi
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            manifest.json main.js icon.svg README.md LICENSE viewer.min.js \
+            --title "drawio $GITHUB_REF_NAME" \
+            --generate-notes

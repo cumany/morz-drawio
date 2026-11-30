@@ -1,0 +1,18 @@
+{
+  "id": "morz.drawio",
+  "name": "drawio",
+  "version": "1.0.0",
+  "description": "渲染 drawio 图（官方 GraphViewer）。```drawio 代码块内贴 <mxfile> XML 即出图，XML 内联可离线。",
+  "author": "Morz",
+  "repo": "cumany/morz-drawio",
+  "sdk": 1,
+  "permissions": [
+    "http"
+  ],
+  "network": [
+    "https://viewer.diagrams.net/*",
+    "https://github.com/cumany/morz-drawio/releases/download/*",
+    "https://objects.githubusercontent.com/*"
+  ],
+  "minAppVersion": "0.3.5"
+}
