@@ -18,10 +18,10 @@ jobs:
           node -e "const m=require('./manifest.json'); if ('v'+m.version !== process.env.GITHUB_REF_NAME) { console.error('tag/manifest version mismatch'); process.exit(1) }"
 
       # viewer.min.js 随插件 release 冻结发布（下载即代码）：main.js 内的 sha256 常量
-      # 必须与本次存档一致，不一致直接失败。
+      # 必须与本次存档一致，不一致直接失败。用 v1.0.0 冻结资产，避免官方更新后 release 失败。
       - name: Snapshot viewer.min.js and verify sha256
         run: |
-          curl -sL -o viewer.min.js "https://viewer.diagrams.net/js/viewer.min.js"
+          curl -sL -o viewer.min.js "https://github.com/cumany/morz-drawio/releases/download/v1.0.0/viewer.min.js"
           MAIN_SHA=$(node -e "
             const src = require('fs').readFileSync('./main.js','utf8');
             console.log(src.match(/const VIEWER_SHA256 = \"([^\"]+)\"/)[1]);

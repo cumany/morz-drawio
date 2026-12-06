@@ -7,6 +7,9 @@
 //   2. 兜底：官方地址（内容随官方更新、无法 pin——校验只对主源做，README 已注明）。
 // v1 只读：编辑请在 drawio 应用改 XML 后贴回；不做外链 source 拉取。
 const PLUGIN_VERSION = "1.0.0";
+
+// 语言解析：activate 时接上宿主 ctx.i18n；旧宿主/单测默认中文
+let tr = (key, en, zh) => zh;
 // 渲染样式。暗色用 .theme-dark 祖先选择器（编辑器 html / 导出 body / 全屏画布三处一致）：
 // 编辑器、导出（勾选跟随主题且为暗色）、全屏查看器自动同款，切主题无需重新渲染。
 const PLUGIN_CSS = [
@@ -44,15 +47,16 @@ async function sha256Hex(text) {
 
 /** 纯逻辑：按资产链取 viewer 脚本文本；主源强制 sha256 校验，兜底无 pin（官方源）。 */
 async function fetchViewer(http, assets = ASSETS) {
-  let lastError = new Error("没有可用的资产源");
+  let lastError = new Error(tr("drawio.noAsset", "No usable asset source", "没有可用的资产源"));
   for (const asset of assets) {
     try {
       const res = await http.request(asset.url);
-      if (!res.body) throw new Error("响应为空");
+      if (!res.body) throw new Error(tr("drawio.emptyResponse", "Empty response", "响应为空"));
       if (asset.sha256) {
         const hash = await sha256Hex(res.body);
         if (hash !== asset.sha256) {
-          throw new Error(`sha256 校验失败（期望 ${asset.sha256.slice(0, 12)}…，实际 ${hash.slice(0, 12)}…），已拒绝`);
+          throw new Error(tr("drawio.shaMismatch", "sha256 mismatch (expected {expected}…, got {actual}…); download rejected", "sha256 校验失败（期望 {expected}…，实际 {actual}…），已拒绝")
+            .replace("{expected}", asset.sha256.slice(0, 12)).replace("{actual}", hash.slice(0, 12)));
         }
       }
       return res.body;
@@ -95,7 +99,7 @@ function patchDarkMode(win = window) {
 function buildConfig(source, options = {}) {
   const xml = String(source ?? "").trim();
   if (!xml.startsWith("<") || !/<mxfile\b|<mxGraphModel\b/.test(xml)) {
-    throw new Error("不是 drawio XML：fence 里应直接粘贴 <mxfile> 或 <mxGraphModel> 内容");
+    throw new Error(tr("drawio.notXml", "Not drawio XML: paste <mxfile> or <mxGraphModel> content directly into the fence", "不是 drawio XML：fence 里应直接粘贴 <mxfile> 或 <mxGraphModel> 内容"));
   }
   return {
     xml,
@@ -106,6 +110,7 @@ function buildConfig(source, options = {}) {
 }
 
 async function activate(ctx) {
+  tr = (key, en, zh) => ctx.i18n?.t(key, { en, zh }) ?? zh;
   const assets = ctx.storage.scope("assets");
   let viewerPromise = null;
 
@@ -134,7 +139,7 @@ async function activate(ctx) {
       window.IMAGE_PATH = "https://viewer.diagrams.net/images";
       patchDarkMode();
     }
-    if (!window.GraphViewer) throw new Error("viewer 加载失败");
+    if (!window.GraphViewer) throw new Error(tr("drawio.viewerFailed", "Failed to load the viewer", "viewer 加载失败"));
     return window.GraphViewer;
   }
 
@@ -249,8 +254,8 @@ async function activate(ctx) {
       const hint = document.createElement("div");
       hint.className = "morz-diagram-loading";
       hint.textContent = cached
-        ? "正在初始化 drawio 渲染器…"
-        : "正在下载 drawio 渲染器（约 3.7MB，仅首次需要）…";
+        ? tr("drawio.init", "Initializing the drawio renderer…", "正在初始化 drawio 渲染器…")
+        : tr("drawio.download", "Downloading the drawio renderer (about 3.7 MB, first time only)…", "正在下载 drawio 渲染器（约 3.7MB，仅首次需要）…");
       el.replaceChildren(hint);
     }
     await ensureViewer();

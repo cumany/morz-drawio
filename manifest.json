@@ -1,8 +1,15 @@
 {
   "id": "morz.drawio",
   "name": "drawio",
-  "version": "1.0.0",
-  "description": "渲染 drawio 图（官方 GraphViewer）。```drawio 代码块内贴 <mxfile> XML 即出图，XML 内联可离线。",
+  "nameI18n": {
+    "zh": "drawio 绘图"
+  },
+  "version": "1.0.1",
+  "description": "Render drawio diagrams with the official GraphViewer. Paste <mxfile> XML into a ```drawio block; inline XML renders offline.",
+  "descriptionI18n": {
+    "zh": "渲染 drawio 图（官方 GraphViewer）。```drawio 代码块内贴 <mxfile> XML 即出图，XML 内联可离线。"
+  },
+  "category": "visualization",
   "author": "Morz",
   "repo": "cumany/morz-drawio",
   "sdk": 1,
